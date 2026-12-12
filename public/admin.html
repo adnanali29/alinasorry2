@@ -60,6 +60,7 @@
         <button class="ghost" id="logout">Log out</button>
       </div>
     </header>
+    <div id="dbwarn" hidden style="background:#4a1a10;border:1px solid #a04a2a;color:#ffd2b8;padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:14px">⚠️ No database connected, so visits are not being saved. Add <b>DATABASE_URL</b> in Vercel → Settings → Environment Variables, then redeploy.</div>
     <div class="stats" id="stats"></div>
     <h2>Every time the link was opened</h2>
     <div class="tbl"><table>
@@ -78,7 +79,8 @@ async function load(){
   const r = await fetch('/api/admin/stats');
   if(r.status===401){ login.hidden=false; dash.hidden=true; return; }
   login.hidden=true; dash.hidden=false;
-  const {sessions} = await r.json();
+  const data = await r.json(); const {sessions} = data;
+  dbwarn.hidden = data.persistent !== false;
   const real = sessions.filter(s=>!s.admin);
   const plays = real.reduce((n,s)=>n+s.plays.length,0);
   const done = real.filter(s=>s.completed).length;
