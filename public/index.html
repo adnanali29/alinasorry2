@@ -80,6 +80,10 @@
     padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
   .tl.drag .tip,.tl:hover .tip{opacity:1}
 
+  .soundBtn{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:20;border:none;border-radius:999px;padding:12px 22px;
+    font:700 15px 'Poppins',system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,#d10f4a,#ff4d7e);box-shadow:0 8px 24px rgba(209,15,74,.45);cursor:pointer;animation:pulse 1.4s ease-in-out infinite}
+  .soundBtn[hidden]{display:none}
+
   /* ---------- intro ---------- */
   .intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px;z-index:10;transition:opacity 1s ease}
   .intro.hide{opacity:0;pointer-events:none}
@@ -158,7 +162,8 @@
     <button class="lite" id="muteBtn" aria-label="Mute">♪</button>
   </div>
 
-  <audio id="song" src="/assets/song.mp3" preload="auto" loop></audio>
+  <audio id="song" src="/assets/song.mp3" preload="auto" loop playsinline></audio>
+  <button id="soundBtn" class="soundBtn" hidden>🔊 Tap for sound</button>
 
 <script>
 /* =========================================================
@@ -346,15 +351,27 @@ function syncSong(){ if(song.duration) song.currentTime=(T/1000)%song.duration; 
 function setPauseIcon(){ pauseBtn.textContent=playing?'❚❚':'▶'; pauseBtn.setAttribute('aria-label',playing?'Pause':'Play'); }
 function play(){
   if(T>=TOTAL){ T=0; curScene=-1; syncSong(); track('play',{replay:true}); }
-  playing=true; setPauseIcon(); song.play().catch(()=>{}); fadeTo(.85,1200);
+  playing=true; setPauseIcon(); startSong();
 }
 function pause(){ playing=false; setPauseIcon(); song.pause(); }
 
+/* Phones only allow sound if play() runs right inside the tap, so start it here directly. */
+function startSong(){
+  song.muted=false; song.volume=.85;
+  const p=song.play();
+  if(p&&p.then) p.then(()=>{ soundBtn.hidden=true; }).catch(()=>{ soundBtn.hidden=false; });
+}
 openBtn.addEventListener('click',()=>{
   intro.classList.add('hide'); stage.classList.add('on'); player.classList.add('on');
-  song.volume=0; song.currentTime=0; started=true; track('play');
-  T=0; render(0,false); setTimeout(play,700);
+  try{ song.currentTime=0; }catch(e){}
+  startSong();
+  started=true; track('play');
+  T=0; render(0,false); setTimeout(()=>{ playing=true; setPauseIcon(); },700);
 });
+soundBtn.addEventListener('click',e=>{ e.stopPropagation(); startSong(); });
+// backup: any tap on the page retries the sound if the phone blocked it
+document.addEventListener('pointerdown',()=>{ if(started&&playing&&song.paused) startSong(); },true);
+song.addEventListener('playing',()=>{ soundBtn.hidden=true; });
 replay.addEventListener('click',()=>{ T=TOTAL; play(); });
 pauseBtn.addEventListener('click',()=> playing?pause():play());
 muteBtn.addEventListener('click',()=>{ song.muted=!song.muted; muteBtn.textContent=song.muted?'✕':'♪'; });
