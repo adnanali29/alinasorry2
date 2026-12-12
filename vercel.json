@@ -1,0 +1,5 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/admin", "destination": "/admin.html" }],
+  "headers": [{ "source": "/(index|admin).html", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+}
